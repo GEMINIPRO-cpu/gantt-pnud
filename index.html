@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gantt Builder Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1F4E79;--navy2:#2E75B6;--blue-l:#D6E4F0;--red:#C00000;--red-l:#FCEBEB;--ora:#BA7517;--ora-l:#FAEEDA;--grn:#0F6E56;--grn-l:#E1F5EE;--pur:#534AB7;--pur-l:#EEEDFE;--cor:#993C1D;--cor-l:#FAECE7;--amb:#D97706;--amb-l:#FEF3C7;--gray:#888780;--gray-l:#F1EFE8;--bg:#F5F4F0;--white:#FFFFFF;--text:#1a1917;--muted:#6b6a65;--border:#D3D1C7;--r:8px;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.app{display:grid;grid-template-columns:400px 1fr;min-height:100vh;transition:grid-template-columns .28s ease;}
+.app.collapsed{grid-template-columns:0px 1fr;}
+.sidebar{background:var(--white);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;transition:width .28s ease,opacity .2s ease;overflow:hidden;}
+.app.collapsed .sidebar{width:0;opacity:0;pointer-events:none;}
+.main{overflow:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px;position:relative;}
+
+/* Toggle button — fixed tab on left edge of main area */
+#tog{position:fixed;top:50%;left:400px;transform:translateY(-50%);z-index:100;width:22px;height:52px;background:var(--navy);border:none;border-radius:0 8px 8px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:left .28s ease,background .15s;box-shadow:2px 0 8px rgba(0,0,0,.15);}
+#tog:hover{background:var(--navy2);}
+#tog span{font-size:12px;color:white;transition:transform .28s;display:inline-block;}
+.app.collapsed #tog{left:0;}
+.app.collapsed #tog span{transform:rotate(180deg);}
+.sb-hdr{padding:16px 18px 12px;background:var(--navy);color:white;}
+.sb-hdr h1{font-size:14px;font-weight:600;letter-spacing:-.3px;margin-bottom:2px;}
+.sb-hdr p{font-size:11px;opacity:.7;}
+.sec{padding:12px 16px;border-bottom:1px solid var(--border);}
+.st{font-size:11.5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:5px;}
+.st::before{content:'';display:inline-block;width:3px;height:10px;border-radius:2px;}
+.st.p::before{background:var(--navy);}.st.s::before{background:var(--pur);}.st.m::before{background:var(--red);}.st.g::before{background:var(--grn);}.st.mt::before{background:var(--gray);}.st.al::before{background:var(--red);}.st.rv::before{background:var(--ora);}
+label{font-size:11.5px;font-weight:500;color:var(--muted);display:block;margin-bottom:3px;}
+input[type=text],input[type=date],select{width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;color:var(--text);background:var(--white);outline:none;transition:border-color .15s;}
+input:focus,select:focus{border-color:var(--navy2);box-shadow:0 0 0 2px rgba(46,117,182,.1);}
+.fr{display:grid;gap:6px;margin-bottom:7px;}.fr.t{grid-template-columns:1fr 1fr;}
+.pi{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px;margin-bottom:6px;}
+.ph{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.pd{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pn{flex:1;font-size:11px;font-weight:500;border:none;background:transparent;padding:0;outline:none;color:var(--text);}
+.pn:focus{border-bottom:1px solid var(--navy2);}
+.sw-r{display:grid;grid-template-columns:1fr 100px 56px 20px;gap:4px;align-items:end;margin-bottom:5px;}
+.gl-r{display:grid;grid-template-columns:1fr 100px 56px 20px;gap:4px;align-items:end;margin-bottom:5px;}
+.ms-r{display:grid;grid-template-columns:1fr 100px 64px 20px;gap:4px;align-items:end;margin-bottom:5px;}
+.al-r{display:grid;grid-template-columns:110px 1fr 82px 20px;gap:5px;align-items:end;margin-bottom:4px;}
+.rv-r{display:grid;grid-template-columns:1fr 100px 20px;gap:4px;align-items:end;margin-bottom:5px;}
+.swatches{display:flex;gap:3px;margin-bottom:6px;}
+.swatch{width:15px;height:15px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .1s;}.swatch:hover{transform:scale(1.3);}.swatch.on{border-color:#222;}
+.rm{background:none;border:none;cursor:pointer;color:var(--gray);font-size:12px;padding:0;line-height:1;transition:color .15s;}.rm:hover{color:var(--red);}
+.add{display:flex;align-items:center;gap:4px;font-size:11.0px;font-weight:500;color:var(--navy2);background:none;border:1px dashed var(--navy2);border-radius:6px;padding:4px 9px;cursor:pointer;width:100%;justify-content:center;transition:background .15s;font-family:inherit;margin-top:2px;}.add:hover{background:var(--blue-l);}
+.gen{margin:12px 16px 16px;padding:10px;background:var(--navy);color:white;border:none;border-radius:7px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s;letter-spacing:-.2px;}.gen:hover{background:var(--navy2);}.gen:active{transform:scale(.98);}
+.wrap{background:var(--white);border-radius:11px;box-shadow:var(--sh);overflow:hidden;border:1px solid var(--border);}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--bg);}
+.tb h2{font-size:11.5px;font-weight:600;color:var(--muted);}
+#gc{overflow-x:auto;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:45px 20px;color:var(--muted);text-align:center;gap:7px;}
+.empty .ico{font-size:32px;opacity:.3;}.empty p{font-size:11.5px;}
+#gleg{display:flex;flex-wrap:wrap;gap:9px;padding:8px 12px;border-top:1px solid var(--border);background:var(--bg);}
+.li{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);}
+.lbox{display:inline-block;width:16px;height:7px;border-radius:2px;}
+.lline{display:inline-block;width:14px;height:0;border-top:2px dashed;}
+.ex{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;background:var(--white);color:var(--navy);border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:background .15s;}.ex:hover{background:var(--bg);}
+
+/* Collapsible sections */
+.collapsible{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;}
+.collapsible:hover{opacity:.8;}
+.collapsible .arr{font-size:11px;color:var(--muted);transition:transform .2s;display:inline-block;width:12px;flex-shrink:0;}
+.collapsible:not(.open) .arr{transform:rotate(-90deg);}
+.sec-body{overflow:hidden;transition:max-height .25s ease,opacity .2s ease;max-height:2000px;opacity:1;}
+.sec-body.collapsed{max-height:0;opacity:0;pointer-events:none;}
+.prev-chip{font-size:11.0px;font-weight:600;padding:2px 7px;border-radius:3px;display:inline-block;margin-top:2px;margin-bottom:3px;}
+
+/* ══ DARK MODE ══ */
+[data-theme="dark"]{--bg:#1A1A1E;--white:#24242A;--text:#E8E6E0;--muted:#9A9890;--border:#3A3A42;--blue-l:#1E2D3D;--gray-l:#2A2A30;}
+[data-theme="dark"] .sidebar,[data-theme="dark"] .wrap,[data-theme="dark"] .pi,[data-theme="dark"] .tb{background:#24242A;}
+[data-theme="dark"] body{background:#1A1A1E;}
+[data-theme="dark"] .ex{background:#24242A;color:#9DBFE0;border-color:#3A3A42;}
+[data-theme="dark"] input[type=text],[data-theme="dark"] input[type=date],[data-theme="dark"] select{background:#1E1E24;color:#E8E6E0;border-color:#3A3A42;}
+/* ══ PROGRESS ══ */
+.prog-wrap{width:100%;background:#E0DED8;border-radius:4px;height:5px;margin-top:3px;}
+.prog-bar{height:5px;border-radius:4px;transition:width .3s;}
+[data-theme="dark"] .prog-wrap{background:#3A3A42;}
+/* ══ TOAST ══ */
+#toast{position:fixed;bottom:24px;right:24px;background:#1F4E79;color:white;padding:10px 18px;border-radius:8px;font-size:12px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;z-index:9999;pointer-events:none;}
+#toast.show{opacity:1;transform:translateY(0);}
+/* ══ ICON BTN ══ */
+.icon-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:5px 9px;cursor:pointer;font-size:13px;line-height:1;transition:background .15s;color:var(--text);}
+.icon-btn:hover{background:var(--bg);}
+/* ══ STATS BAR ══ */
+.stats-bar{display:flex;gap:8px;padding:7px 14px;background:var(--bg);border-bottom:1px solid var(--border);flex-wrap:wrap;min-height:34px;}
+.stat-chip{font-size:10.5px;font-weight:600;color:var(--muted);background:var(--white);border:1px solid var(--border);border-radius:5px;padding:2px 8px;}
+.stat-chip span{color:var(--navy2);font-weight:700;}
+/* ══ ZOOM ══ */
+.zoom-row{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);}
+.zoom-row label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.zoom-row input[type=range]{flex:1;accent-color:var(--navy2);}
+.zoom-val{font-size:11px;font-weight:700;color:var(--navy2);min-width:36px;text-align:right;}
+/* ══ SEARCH ══ */
+.search-box{padding:8px 16px;border-bottom:1px solid var(--border);}
+.search-box input{width:100%;padding:5px 10px 5px 30px;border:1px solid var(--border);border-radius:20px;font-size:11.5px;background:var(--bg);color:var(--text);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center;}
+.search-box input:focus{border-color:var(--navy2);}
+/* ══ UNDO ROW ══ */
+.undo-row{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid var(--border);}
+.ur-btn{flex:1;padding:5px;font-size:11px;font-weight:600;border:1px solid var(--border);border-radius:6px;background:var(--white);color:var(--muted);cursor:pointer;font-family:inherit;transition:background .15s;}
+.ur-btn:hover:not(:disabled){background:var(--bg);color:var(--text);}
+.ur-btn:disabled{opacity:.3;cursor:not-allowed;}
+/* ══ DEPS ══ */
+.dep-r{display:grid;grid-template-columns:1fr 28px 1fr 20px;gap:4px;align-items:end;margin-bottom:5px;}
+/* ══ DUR BADGE ══ */
+.dur-badge{font-size:9.5px;font-weight:600;color:var(--muted);background:var(--gray-l);border-radius:3px;padding:1px 5px;margin-left:3px;}
+
+/* ══ COLLAPSIBLE STATS BAR ══ */
+.stats-collapsible{transition:max-height .3s ease, opacity .2s ease; overflow:hidden; max-height:200px; opacity:1;}
+.stats-collapsible.collapsed{max-height:0; opacity:0; pointer-events:none;}
+.tb-toggle{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px;color:var(--muted);transition:background .15s, transform .25s;line-height:1;}
+.tb-toggle:hover{background:var(--bg);}
+.tb-toggle.collapsed{transform:rotate(180deg);}
+.tb h2{display:flex;align-items:center;gap:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sb-hdr"><h1>📊 Gantt Builder Pro</h1><p>Phases · Go-live · Swimlanes · Réunions · Milestones · Alertes</p></div>
+
+  <!-- ── Projet ── -->
+  <div class="sec">
+    <div class="st mt collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Projet</div>
+    <div class="sec-body">
+      <div class="fr"><label>Titre</label><input type="text" id="ptit" value="Planning Projet 3PL – Bayer / MAPHAR"></div>
+      <div class="fr t">
+        <div><label>Source</label><input type="text" id="psrc" value="Présentation Capgemini"></div>
+        <div><label>Date statut</label><input type="date" id="pdat" value="2026-03-23"></div>
+      </div>
+      <div class="fr"><label>📍 Aujourd'hui</label><input type="date" id="today" value="2026-03-23"></div>
+    </div>
+  </div>
+
+  <!-- ── Alertes ── -->
+  <div class="sec">
+    <div class="st al collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Badges d'alerte</div>
+    <div class="sec-body">
+      <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Ajoutez autant d'alertes que nécessaire. Elles apparaissent en haut du Gantt.</p>
+      <div id="alist"></div>
+      <button class="add" onclick="addAlert()">+ Ajouter une alerte</button>
+    </div>
+  </div>
+
+  <!-- ── Phases ── -->
+  <div class="sec">
+    <div class="st p collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Phases du projet</div>
+    <div class="sec-body">
+      <div id="plist"></div>
+      <button class="add" onclick="addP()">+ Ajouter une phase</button>
+    </div>
+  </div>
+
+  <!-- ── Go-live ── -->
+  <div class="sec">
+    <div class="st g collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Go-live 🚀</div>
+    <div class="sec-body">
+      <div id="glist"></div>
+      <button class="add" onclick="addGL()">+ Ajouter un Go-live</button>
+    </div>
+  </div>
+
+  <!-- ── Swimlanes ── -->
+  <div class="sec">
+    <div class="st s collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Swimlanes</div>
+    <div class="sec-body">
+      <div id="slist"></div>
+      <button class="add" onclick="addSW()">+ Ajouter un swimlane</button>
+    </div>
+  </div>
+
+  <!-- ── Réunions ── -->
+  <div class="sec">
+    <div class="st rv collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Réunions 📅</div>
+    <div class="sec-body">
+      <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Séparées des milestones — icône 📅 dans la zone jalons.</p>
+      <div id="rvlist"></div>
+      <button class="add" onclick="addRV()">+ Ajouter une réunion</button>
+    </div>
+  </div>
+
+  <!-- ── Milestones ── -->
+  <div class="sec">
+    <div class="st m collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Milestones ◆</div>
+    <div class="sec-body">
+      <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Livraisons, décisions, kick-off… — distincts des réunions.</p>
+      <div id="mlist"></div>
+      <button class="add" onclick="addMS()">+ Ajouter un milestone</button>
+    </div>
+  </div>
+
+
+  <!-- ── Dépendances ── -->
+  <div class="sec">
+    <div class="st mt collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Dépendances 🔗</div>
+    <div class="sec-body">
+      <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Reliez des phases entre elles avec une flèche dans le Gantt.</p>
+      <div id="deplist"></div>
+      <button class="add" onclick="addDep()">+ Ajouter une dépendance</button>
+    </div>
+  </div>
+
+  <!-- ── Options ── -->
+  <div class="sec">
+    <div class="st mt collapsible open" onclick="toggleSec(this)"><span class="arr">▾</span> Options ⚙️</div>
+    <div class="sec-body">
+      <div class="fr"><label>🔖 Filigrane (DRAFT, CONFIDENTIEL…)</label>
+        <input type="text" id="watermark" placeholder="Laisser vide = aucun">
+      </div>
+      <div class="fr t">
+        <div><label>Densité lignes</label>
+          <select id="rowDensity"><option value="48">Confortable</option><option value="36">Compact</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Undo/Redo ── -->
+  <div class="undo-row">
+    <button class="ur-btn" id="btnUndo" onclick="undo()" disabled>↩ Annuler</button>
+    <button class="ur-btn" id="btnRedo" onclick="redo()" disabled>↪ Refaire</button>
+  </div>
+  <!-- ── Zoom ── -->
+  <div class="zoom-row">
+    <label>🔍 Zoom</label>
+    <input type="range" min="60" max="220" value="112" oninput="onZoom(this.value)">
+    <span class="zoom-val" id="zoomVal">100%</span>
+  </div>
+  <!-- ── Recherche ── -->
+  <div class="search-box">
+    <input type="text" placeholder="Rechercher une phase…" oninput="filterPhases(this.value)">
+  </div>
+  <button class="gen" onclick="gen()">⚡ Générer le Gantt</button>
+</aside>
+
+<main class="main">
+<button id="tog" onclick="togglePanel()" title="Masquer/afficher le panneau"><span>◀</span></button>
+  <div class="wrap">
+    <div class="tb">
+      <h2>Aperçu Gantt <button class="tb-toggle" id="ganttToggleBtn" onclick="toggleGanttBody()" title="Masquer/afficher le Gantt">▲</button></h2>
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+        <button class="ex" onclick="expPNG()">⬇ PNG</button>
+        <button class="ex" onclick="expSVG()">⬇ SVG</button>
+        <button class="ex" style="background:var(--navy);color:white;border-color:var(--navy);font-weight:600;" onclick="expPPT()">⬇ PPT</button>
+        <button class="ex" onclick="expCSV()" title="Export tâches CSV">⬇ CSV</button>
+        <span style="width:1px;height:18px;background:var(--border);display:inline-block;margin:0 2px;"></span>
+        <button class="icon-btn" onclick="expJSON()" title="Sauvegarder planning (JSON)">💾</button>
+        <button class="icon-btn" onclick="impJSON()" title="Charger planning (JSON)">📂</button>
+        <span style="width:1px;height:18px;background:var(--border);display:inline-block;margin:0 2px;"></span>
+        <button class="icon-btn" id="darkBtn" onclick="toggleDark()" title="Mode sombre / clair">🌙</button>
+      </div>
+    </div>
+    <div class="stats-collapsible" id="statsCollapsible">
+    <div id="statsBar" class="stats-bar"></div>
+    </div>
+    <div id="gc"><div class="empty"><div class="ico">📊</div><p>Configurez les phases puis cliquez sur<br><strong>Générer le Gantt</strong></p></div></div>
+    <div id="gleg" style="display:none;"></div>
+  </div>
+</main>
+</div>
+
+<script>
+const COLS=[{id:'red',f:'FCEBEB',s:'C00000',t:'791F1F',n:'Rouge'},{id:'orange',f:'FAEEDA',s:'BA7517',t:'854F0B',n:'Orange'},{id:'gray',f:'F1EFE8',s:'888780',t:'444441',n:'Gris'},{id:'teal',f:'E1F5EE',s:'0F6E56',t:'085041',n:'Vert'},{id:'blue',f:'E6F1FB',s:'185FA5',t:'0C447C',n:'Bleu'},{id:'purple',f:'EEEDFE',s:'534AB7',t:'3C3489',n:'Violet'},{id:'coral',f:'FAECE7',s:'993C1D',t:'712B13',n:'Corail'},{id:'navy',f:'D6E4F0',s:'1F4E79',t:'1F4E79',n:'Marine'},{id:'amber',f:'FEF3C7',s:'D97706',t:'92400E',n:'Ambre'}];
+const CM={};COLS.forEach(c=>CM[c.id]=c);
+
+// Alert types: each has icon + default text + color preset
+const ALERT_TYPES=[
+  {id:'overdue',  icon:'⛔', label:'Dépassé',        text:'Phase dépassée',      preset:'danger'},
+  {id:'risk',     icon:'⚠️',label:'Risque',           text:'Planning en risque',  preset:'warning'},
+  {id:'blocked',  icon:'🔒', label:'Bloqué',          text:'Point bloquant',      preset:'danger'},
+  {id:'pending',  icon:'⏳', label:'En attente',      text:'En attente de réponse',preset:'warning'},
+  {id:'info',     icon:'ℹ️', label:'Information',     text:'Information',         preset:'info'},
+  {id:'success',  icon:'✅', label:'Terminé',         text:'Phase terminée',      preset:'success'},
+  {id:'action',   icon:'🎯', label:'Action requise',  text:'Action requise',      preset:'warning'},
+  {id:'meeting',  icon:'📅', label:'Réunion',         text:'Réunion prévue',      preset:'info'},
+  {id:'decision', icon:'⚖️', label:'Décision',       text:'Décision requise',    preset:'purple'},
+  {id:'critical', icon:'🚨', label:'Critique',        text:'Point critique',      preset:'danger'},
+  {id:'delivery', icon:'📦', label:'Livraison',       text:'Livraison attendue',  preset:'info'},
+  {id:'custom',   icon:'🔵', label:'Personnalisé',    text:'',                    preset:'info'},
+];
+const ATM={};ALERT_TYPES.forEach(a=>ATM[a.id]=a);
+
+const APRESET=[{id:'danger',f:'FCEBEB',s:'C00000',t:'791F1F',n:'Rouge'},{id:'warning',f:'FAEEDA',s:'BA7517',t:'854F0B',n:'Orange'},{id:'info',f:'E6F1FB',s:'185FA5',t:'0C447C',n:'Bleu'},{id:'success',f:'E1F5EE',s:'0F6E56',t:'085041',n:'Vert'},{id:'purple',f:'EEEDFE',s:'534AB7',t:'3C3489',n:'Violet'},{id:'dark',f:'F1EFE8',s:'444441',t:'222220',n:'Sombre'}];
+const APM={};APRESET.forEach(a=>APM[a.id]=a);
+
+const STATUS=[{id:'normal',icon:'',label:'Normal',cf:null,cs:null},{id:'overdue',icon:'⛔',label:'En retard',cf:'FCEBEB',cs:'C00000'},{id:'risk',icon:'⚠️',label:'En risque',cf:'FAEEDA',cs:'BA7517'},{id:'pending',icon:'⏳',label:'En attente',cf:'FEF3C7',cs:'D97706'},{id:'done',icon:'✅',label:'Terminé',cf:'E1F5EE',cs:'0F6E56'},{id:'blocked',icon:'🔒',label:'Bloqué',cf:'EEEDFE',cs:'534AB7'}];
+const SM={};STATUS.forEach(s=>SM[s.id]=s);
+
+const MSTYPES=[{id:'milestone',icon:'◆',label:'Milestone',color:'C00000'},{id:'delivery',icon:'📦',label:'Livraison',color:'185FA5'},{id:'decision',icon:'⚖️',label:'Décision',color:'534AB7'},{id:'alert',icon:'🚨',label:'Alerte',color:'C00000'},{id:'review',icon:'🔍',label:'Review',color:'0F6E56'},{id:'kick',icon:'🚀',label:'Kick-off',color:'0F6E56'}];
+const MM={};MSTYPES.forEach(m=>MM[m.id]=m);
+
+let nid=20;
+let alerts=[{id:1,type:'overdue',text:'Design phase dépassée',preset:'danger'},{id:2,type:'risk',text:'Planning en risque',preset:'warning'}];
+let phases=[{id:1,name:'Design phase',start:'2026-02-05',end:'2026-03-13',color:'red',status:'overdue',dashed:false},{id:2,name:'Implémentation',start:'2026-03-25',end:'2026-05-31',color:'orange',status:'pending',dashed:true},{id:3,name:'Testing (SIT/UAT)',start:'2026-06-01',end:'2026-06-28',color:'gray',status:'normal',dashed:false},{id:4,name:'Cutover',start:'2026-06-22',end:'2026-07-10',color:'gray',status:'normal',dashed:false}];
+let goLives=[{id:1,name:'Go-live Inbound',date:'2026-07-01',color:'teal'},{id:2,name:'Go-live Outbound',date:'2026-08-01',color:'teal'}];
+let swimlanes=[{id:1,name:'Workshops EDI',items:[{label:'WS1',date:'2026-02-07',color:'purple'},{label:'WS2',date:'2026-02-18',color:'purple'},{label:'WS3',date:'2026-03-03',color:'purple'},{label:'WS4',date:'2026-03-18',color:'purple'}]},{id:2,name:'Livrables CG',items:[{label:'SharePoint ✓',date:'2026-02-27',color:'blue'},{label:'E2E doc ⏳',date:'2026-03-20',color:'coral'},{label:'IDOCs XML ⏳',date:'2026-03-27',color:'coral'}]}];
+let reunions=[{id:1,name:'Réunion critique',date:'2026-03-25'}];
+let milestones=[];
+let deps=[];
+let zoomLevel=112;
+
+// ── COLLAPSIBLE SECTIONS ──────────────────────────────────────
+function toggleSec(header){
+  header.classList.toggle('open');
+  const body=header.nextElementSibling;
+  if(body&&body.classList.contains('sec-body')){
+    body.classList.toggle('collapsed');
+  }
+}
+
+function togglePanel(){
+  document.querySelector('.app').classList.toggle('collapsed');
+}
+
+// ── RENDERS ──────────────────────────────────────────────────
+function rAL(){
+  document.getElementById('alist').innerHTML=alerts.length===0
+    ?`<p style="font-size:11px;color:var(--muted);text-align:center;padding:5px 0;">Aucune alerte</p>`
+    :alerts.map((a,i)=>{
+      const ap=APM[a.preset]||APM['danger'];
+      const at=ATM[a.type]||ATM['custom'];
+      const fullText=(at.icon&&a.text)?at.icon+' '+a.text:a.text;
+      return`<div class="al-r">
+        <select onchange="onAlertTypeChange(${i},this.value)" style="font-size:10.5px;padding:5px 3px;">
+          ${ALERT_TYPES.map(t=>`<option value="${t.id}"${a.type===t.id?' selected':''}>${t.icon} ${t.label}</option>`).join('')}
+        </select>
+        <input type="text" value="${es(a.text)}" oninput="alerts[${i}].text=this.value;rAL()" style="font-size:11.5px;" placeholder="Texte de l'alerte">
+        <select onchange="alerts[${i}].preset=this.value;rAL()" style="font-size:11.0px;padding:4px 3px;">
+          ${APRESET.map(p=>`<option value="${p.id}"${a.preset===p.id?' selected':''}>${p.n}</option>`).join('')}
+        </select>
+        <button class="rm" onclick="alerts.splice(${i},1);rAL()">✕</button>
+      </div>
+      <div style="margin-bottom:7px;">
+        <span class="prev-chip" style="background:#${ap.f};border:1px solid #${ap.s};color:#${ap.t};">${fullText||'…'}</span>
+        <span style="font-size:9.5px;color:var(--muted);margin-left:6px;">Aperçu dans le Gantt</span>
+      </div>`;
+    }).join('');
+}
+
+function onAlertTypeChange(i, typeId){
+  const at=ATM[typeId]||ATM['custom'];
+  alerts[i].type=typeId;
+  alerts[i].preset=at.preset;
+  // Set default text if field is empty or was a default from another type
+  if(!alerts[i].text || ALERT_TYPES.some(t=>t.text===alerts[i].text)){
+    alerts[i].text=at.text;
+  }
+  rAL();
+}
+
+function rP(){
+  document.getElementById('plist').innerHTML=phases.map((p,i)=>{
+    const c=CM[p.color]||COLS[0];
+    return`<div class="pi">
+      <div class="ph"><div class="pd" style="background:#${c.s}"></div>
+        <input class="pn" value="${es(p.name)}" oninput="phases[${i}].name=this.value">
+        <button class="rm" onclick="phases.splice(${i},1);rP()">✕</button></div>
+      <div class="swatches">${COLS.map(co=>`<div class="swatch ${p.color===co.id?'on':''}" style="background:#${co.f};outline:1.2px solid #${co.s};" title="${co.n}" onclick="phases[${i}].color='${co.id}';rP()"></div>`).join('')}</div>
+      <div class="fr t">
+        <div><label>Début</label><input type="date" value="${p.start}" onchange="phases[${i}].start=this.value"></div>
+        <div><label>Fin</label><input type="date" value="${p.end}" onchange="phases[${i}].end=this.value"></div>
+      </div>
+      <div class="fr t">
+        <div><label>Statut</label>
+          <select onchange="phases[${i}].status=this.value">
+            ${STATUS.map(s=>`<option value="${s.id}"${p.status===s.id?' selected':''}>${s.icon?s.icon+' ':''}${s.label}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:2px;">
+          <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:11.0px;color:var(--muted);">
+            <input type="checkbox" ${p.dashed?'checked':''} onchange="phases[${i}].dashed=this.checked"> Pointillé
+          </label>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function rGL(){
+  document.getElementById('glist').innerHTML=goLives.length===0
+    ?`<p style="font-size:11px;color:var(--muted);text-align:center;padding:5px 0;">Aucun go-live</p>`
+    :goLives.map((gl,i)=>`<div class="gl-r">
+      <input type="text" value="${es(gl.name)}" oninput="goLives[${i}].name=this.value" style="font-size:11.5px;">
+      <input type="date" value="${gl.date}" onchange="goLives[${i}].date=this.value" style="font-size:11.5px;">
+      <select onchange="goLives[${i}].color=this.value" style="font-size:11.0px;padding:4px 3px;">
+        ${COLS.map(c=>`<option value="${c.id}"${gl.color===c.id?' selected':''}>${c.n}</option>`).join('')}
+      </select>
+      <button class="rm" onclick="goLives.splice(${i},1);rGL()">✕</button>
+    </div>`).join('');
+}
+
+function rSW(){
+  document.getElementById('slist').innerHTML=swimlanes.map((sw,si)=>`
+    <div style="margin-bottom:9px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        <input type="text" value="${es(sw.name)}" oninput="swimlanes[${si}].name=this.value" style="flex:1;font-weight:500;font-size:11px;">
+        <button class="rm" onclick="swimlanes.splice(${si},1);rSW()">✕</button>
+      </div>
+      ${sw.items.map((it,ii)=>`<div class="sw-r">
+        <input type="text" value="${es(it.label)}" oninput="swimlanes[${si}].items[${ii}].label=this.value" style="font-size:11.0px;">
+        <input type="date" value="${it.date}" onchange="swimlanes[${si}].items[${ii}].date=this.value" style="font-size:11.0px;">
+        <select onchange="swimlanes[${si}].items[${ii}].color=this.value" style="font-size:11.0px;padding:4px 2px;">
+          ${COLS.map(c=>`<option value="${c.id}"${it.color===c.id?' selected':''}>${c.n}</option>`).join('')}
+        </select>
+        <button class="rm" onclick="swimlanes[${si}].items.splice(${ii},1);rSW()">✕</button>
+      </div>`).join('')}
+      <button class="add" style="font-size:11.0px;padding:3px 7px;margin-top:2px;"
+        onclick="swimlanes[${si}].items.push({label:'Item',date:'2026-01-01',color:'blue'});rSW()">+ item</button>
+    </div>`).join('');
+}
+
+function rRV(){
+  document.getElementById('rvlist').innerHTML=reunions.length===0
+    ?`<p style="font-size:11px;color:var(--muted);text-align:center;padding:5px 0;">Aucune réunion</p>`
+    :reunions.map((r,i)=>`<div class="rv-r">
+      <input type="text" value="${es(r.name)}" oninput="reunions[${i}].name=this.value" style="font-size:11.5px;">
+      <input type="date" value="${r.date}" onchange="reunions[${i}].date=this.value" style="font-size:11.5px;">
+      <button class="rm" onclick="reunions.splice(${i},1);rRV()">✕</button>
+    </div>`).join('');
+}
+
+function rMS(){
+  document.getElementById('mlist').innerHTML=milestones.length===0
+    ?`<p style="font-size:11px;color:var(--muted);text-align:center;padding:5px 0;">Aucun milestone</p>`
+    :milestones.map((m,i)=>`<div class="ms-r">
+      <input type="text" value="${es(m.name)}" oninput="milestones[${i}].name=this.value" style="font-size:11.5px;">
+      <input type="date" value="${m.date}" onchange="milestones[${i}].date=this.value" style="font-size:11.5px;">
+      <select onchange="milestones[${i}].type=this.value;rMS()" style="font-size:11.0px;padding:4px 2px;">
+        ${MSTYPES.map(t=>`<option value="${t.id}"${m.type===t.id?' selected':''}>${t.icon} ${t.label}</option>`).join('')}
+      </select>
+      <button class="rm" onclick="milestones.splice(${i},1);rMS()">✕</button>
+    </div>`).join('');
+}
+
+// ── GANTT ─────────────────────────────────────────────────────
+function gen(){
+  const title=document.getElementById('ptit').value||'Planning';
+  const src=document.getElementById('psrc').value||'';
+  const pdat=document.getElementById('pdat').value||'';
+  const todS=document.getElementById('today').value;
+
+  const all=[];
+  phases.forEach(p=>{if(p.start)all.push(new Date(p.start));if(p.end)all.push(new Date(p.end));});
+  goLives.forEach(g=>{if(g.date)all.push(new Date(g.date));});
+  swimlanes.forEach(sw=>sw.items.forEach(it=>{if(it.date)all.push(new Date(it.date));}));
+  milestones.forEach(m=>{if(m.date)all.push(new Date(m.date));});
+  reunions.forEach(r=>{if(r.date)all.push(new Date(r.date));});
+  if(todS)all.push(new Date(todS));
+  if(!all.length){alert('Ajoutez des phases.');return;}
+
+  let dMin=new Date(Math.min(...all)),dMax=new Date(Math.max(...all));
+  dMin=new Date(dMin.getFullYear(),dMin.getMonth(),1);
+  dMax=new Date(dMax.getFullYear(),dMax.getMonth()+2,0);
+
+  const mons=[];let cur=new Date(dMin);
+  while(cur<=dMax){mons.push(new Date(cur));cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);}
+
+  const LW=185,CW=zoomLevel,GW=mons.length*CW,W=LW+GW+24;
+  const RH=48,BH=26,BOFF=(RH-BH)/2;
+  const TH=36;
+  // Alert bar: flow badges left-to-right, estimate rows needed
+  const maxBadgesPerRow=Math.floor((W-20)/120)||1;
+  const alertRows=alerts.length>0?Math.ceil(alerts.length/maxBadgesPerRow):0;
+  const ABH=alertRows>0?alertRows*22+6:0;
+  const MZH=32,MON_H=24;
+  const TOP=TH+ABH+MZH+MON_H;
+  const phH=phases.length*RH,glH=goLives.length*RH,swH=swimlanes.length*RH;
+  const FH=24;
+  const H=TOP+phH+glH+(swimlanes.length>0?8:0)+swH+FH+14;
+  const totMs=dMax-dMin;
+
+  function dx(ds){if(!ds)return LW;return LW+((new Date(ds)-dMin)/totMs)*GW;}
+  function ml(d){return d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});}
+
+  let s=`<svg id="gantt-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="'DM Sans',Arial,sans-serif">`;
+  s+=`<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+
+  // TITLE
+  s+=`<rect x="0" y="0" width="${W}" height="${TH}" fill="#1F4E79"/>`;
+  s+=`<text x="12" y="${TH/2-4}" dominant-baseline="middle" font-size="15" font-weight="600" fill="white">${X(title)}</text>`;
+  if(src||pdat)s+=`<text x="12" y="${TH/2+7}" dominant-baseline="middle" font-size="10" fill="#D6E4F0" opacity="0.85">${X(src)}${src&&pdat?'  ·  ':''}${pdat?'Statut au '+fd(pdat):''}</text>`;
+
+  // ALERT BADGES — left to right, multiple rows
+  if(ABH>0){
+    s+=`<rect x="0" y="${TH}" width="${W}" height="${ABH}" fill="#F0EDE8"/>`;
+    let ax=8,ay=TH+4;
+    alerts.forEach(a=>{
+      const ap=APM[a.preset]||APM['danger'];
+      const at=ATM[a.type]||ATM['custom'];
+      const fullText=(at.icon&&a.text)?at.icon+' '+a.text:a.text;
+      const bw=Math.min(fullText.length*5.8+14,320);
+      if(ax+bw>W-8){ax=8;ay+=22;}
+      s+=`<rect x="${ax}" y="${ay}" width="${bw}" height="16" rx="4" fill="#${ap.f}" stroke="#${ap.s}" stroke-width="0.7"/>`;
+      s+=`<text x="${ax+bw/2}" y="${ay+8}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="600" fill="#${ap.t}">${X(fullText)}</text>`;
+      ax+=bw+6;
+    });
+  }
+
+  // MILESTONE / REUNION ZONE
+  const MZY=TH+ABH;
+  s+=`<rect x="${LW}" y="${MZY}" width="${GW}" height="${MZH}" fill="#F8F7F4"/>`;
+  s+=`<rect x="0" y="${MZY}" width="${LW}" height="${MZH}" fill="#EEEDE9"/>`;
+  s+=`<text x="${LW/2}" y="${MZY+MZH/2}" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="#888780" letter-spacing="1">JALONS</text>`;
+
+  // MONTH HEADER
+  const MONY=MZY+MZH;
+  s+=`<rect x="${LW}" y="${MONY}" width="${GW}" height="${MON_H}" fill="#2A4F70"/>`;
+  mons.forEach((m,i)=>{
+    const mx=LW+i*CW;
+    if(i>0)s+=`<line x1="${mx}" y1="${MZY}" x2="${mx}" y2="${H-FH}" stroke="#D3D1C7" stroke-width="0.4" opacity="0.45"/>`;
+    s+=`<text x="${mx+CW/2}" y="${MONY+MON_H/2}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="white" opacity="0.92">${ml(m)}</text>`;
+  });
+
+  // ALT ROW BG
+  const totalR=phases.length+goLives.length+swimlanes.length;
+  for(let i=0;i<totalR;i++){if(i%2===0)s+=`<rect x="${LW}" y="${TOP+i*RH}" width="${GW}" height="${RH}" fill="#F0F6FF" opacity="0.45"/>`;}
+
+  // ROW LINES
+  for(let i=0;i<=phases.length+goLives.length;i++)s+=`<line x1="0" y1="${TOP+i*RH}" x2="${W}" y2="${TOP+i*RH}" stroke="#D3D1C7" stroke-width="0.4"/>`;
+
+  // Badge placement tracker for month bar — stores [x_left, x_right] of each placed badge
+  const monBadges=[];
+  function placeBadge(idealCx, bw){
+    // Try to place badge centered on idealCx; shift right if overlap with existing
+    let x=idealCx-bw/2;
+    let tries=0;
+    while(tries<60){
+      const xr=x+bw;
+      const clash=monBadges.find(([bl,br])=>xr>bl-3 && x<br+3);
+      if(!clash) break;
+      x=clash[1]+4; // shift right past the clashing badge
+      tries++;
+    }
+    // clamp to grid
+    x=Math.max(LW+2, Math.min(x, LW+GW-bw-2));
+    monBadges.push([x, x+bw]);
+    return x;
+  }
+
+  // TODAY
+  if(todS){
+    const tx=dx(todS);
+    const bw=70;
+    const bx=placeBadge(tx, bw);
+    s+=`<line x1="${tx}" y1="${MZY}" x2="${tx}" y2="${H-FH}" stroke="#C00000" stroke-width="1.2" stroke-dasharray="5 3" opacity="0.8"/>`;
+    s+=`<rect x="${bx}" y="${MONY+3}" width="${bw}" height="18" rx="4" fill="#C00000"/>`;
+    // small connector from badge centre to actual line if shifted
+    if(Math.abs(bx+bw/2-tx)>4) s+=`<line x1="${tx}" y1="${MONY+3}" x2="${bx+bw/2}" y2="${MONY+3}" stroke="#C00000" stroke-width="0.6" opacity="0.5"/>`;
+    s+=`<text x="${bx+bw/2}" y="${MONY+12}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="white">📍 ${fd(todS)}</text>`;
+  }
+
+  // RÉUNIONS — icon 📅 in MZH zone, badge in month bar with anti-overlap
+  const sortRV=[...reunions].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  // MZH label placement tracker [x_left, x_right]
+  const mzLabels=[];
+  function placeMZLabel(idealX, estimatedW){
+    let x=idealX+12;
+    let tries=0;
+    while(tries<40){
+      const clash=mzLabels.find(([l,r])=>x+estimatedW>l-4 && x<r+4);
+      if(!clash) break;
+      x=clash[1]+5;
+      tries++;
+    }
+    mzLabels.push([x, x+estimatedW]);
+    return x;
+  }
+
+  sortRV.forEach(r=>{
+    const rx=dx(r.date);
+    s+=`<line x1="${rx}" y1="${MZY}" x2="${rx}" y2="${H-FH}" stroke="#BA7517" stroke-width="1.1" stroke-dasharray="4 3" opacity="0.75"/>`;
+    // Icon in MZH zone
+    s+=`<text x="${rx}" y="${MZY+MZH/2}" text-anchor="middle" dominant-baseline="middle" font-size="14">📅</text>`;
+    // Label — anti-overlap in MZH zone
+    const lblW=r.name.length*5.8+4;
+    const lx=placeMZLabel(rx, lblW);
+    s+=`<text x="${lx}" y="${MZY+MZH/2}" dominant-baseline="middle" font-size="9.5" font-weight="600" fill="#BA7517">${X(r.name)}</text>`;
+    // Diamond at zone bottom
+    s+=`<polygon points="${rx},${MZY+MZH-2} ${rx+4},${MZY+MZH+3} ${rx},${MZY+MZH+7} ${rx-4},${MZY+MZH+3}" fill="#BA7517" opacity="0.85"/>`;
+    // Badge in month bar — anti-overlap
+    const bw=Math.max(fd(r.date).length*5.8+22, 62);
+    const bx=placeBadge(rx, bw);
+    if(Math.abs(bx+bw/2-rx)>4) s+=`<line x1="${rx}" y1="${MONY+3}" x2="${bx+bw/2}" y2="${MONY+3}" stroke="#BA7517" stroke-width="0.6" opacity="0.5"/>`;
+    s+=`<rect x="${bx}" y="${MONY+3}" width="${bw}" height="18" rx="4" fill="#BA7517"/>`;
+    s+=`<text x="${bx+bw/2}" y="${MONY+12}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="700" fill="white">📅 ${X(fd(r.date))}</text>`;
+  });
+
+  // MILESTONES in MZH
+  milestones.sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(m=>{
+    const mt=MM[m.type]||MM['milestone'];
+    const mx=dx(m.date);
+    s+=`<line x1="${mx}" y1="${MZY}" x2="${mx}" y2="${H-FH}" stroke="#${mt.color}" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.5"/>`;
+    s+=`<text x="${mx}" y="${MZY+MZH/2}" text-anchor="middle" dominant-baseline="middle" font-size="12">${mt.icon}</text>`;
+    s+=`<text x="${mx+10}" y="${MZY+MZH/2}" dominant-baseline="middle" font-size="9.5" font-weight="600" fill="#${mt.color}">${X(m.name)}</text>`;
+    s+=`<circle cx="${mx}" cy="${MZY+MZH-2}" r="3" fill="#${mt.color}" opacity="0.8"/>`;
+  });
+
+  // PHASE BARS
+  phases.forEach((p,i)=>{
+    const y=TOP+i*RH,by=y+BOFF;
+    const c=CM[p.color]||COLS[0];
+    const st=SM[p.status]||SM['normal'];
+    s+=`<text x="${LW-7}" y="${y+RH/2}" text-anchor="end" dominant-baseline="middle" font-size="12" font-weight="500" fill="#2E2E2E">${X(p.name)}</text>`;
+    const x1=Math.max(LW,Math.min(dx(p.start),LW+GW-3));
+    const x2=Math.max(LW+3,Math.min(dx(p.end),LW+GW-3));
+    const bw=Math.max(x2-x1,4);
+    const da=p.dashed?'stroke-dasharray="7 3"':'';
+    s+=`<rect x="${x1}" y="${by}" width="${bw}" height="${BH}" rx="5" fill="#${c.f}" stroke="#${c.s}" stroke-width="1" ${da}/>`;
+    if(st.cf)s+=`<rect x="${x1}" y="${by}" width="${bw}" height="${BH}" rx="5" fill="#${st.cf}" opacity="0.15"/>`;
+    // Date label — shift left if icon present
+    const iconSpace=st.icon&&bw>28?24:0;
+    const progBadgeSpace=(p.progress>0&&bw>40)?28:0;
+    const totalIconSpace=iconSpace+progBadgeSpace;
+    if(bw>60+totalIconSpace){
+      const dl=fd(p.start)+' → '+fd(p.end);
+      const prog2=p.progress||0;
+      // Two-line label: dates on top, progress bar visual below
+      const textX=x1+(bw-totalIconSpace)/2;
+      if(prog2>0&&bw>80){
+        // Show dates slightly above center
+        s+=`<text x="${textX}" y="${by+BH/2-4}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="600" fill="#${c.t}">${X(dl)}</text>`;
+        // Mini progress track below dates
+        const trackX=x1+6, trackW=bw-totalIconSpace-12, trackY=by+BH-10;
+        if(trackW>20){
+          s+=`<rect x="${trackX}" y="${trackY}" width="${trackW}" height="3" rx="2" fill="#${c.s}" opacity="0.2"/>`;
+          s+=`<rect x="${trackX}" y="${trackY}" width="${trackW*(prog2/100)}" height="3" rx="2" fill="#${c.s}" opacity="0.75"/>`;
+        }
+      } else {
+        s+=`<text x="${textX}" y="${by+BH/2}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="600" fill="#${c.t}">${X(dl)}</text>`;
+      }
+    }
+    // Status icon inside bar right end
+    if(st.icon&&bw>22){
+      const ix=x2-13;const iy2=by+BH/2;
+      s+=`<circle cx="${ix}" cy="${iy2}" r="11" fill="#${st.cs}" opacity="0.12"/>`;
+      s+=`<text x="${ix}" y="${iy2}" text-anchor="middle" dominant-baseline="middle" font-size="15">${st.icon}</text>`;
+    }
+    // PROGRESS BAR inside the phase bar
+    const prog=p.progress||0;
+    if(prog>0&&bw>10){
+      const progW=bw*(prog/100);
+      // Bottom strip progress fill
+      s+=`<rect x="${x1}" y="${by+BH-5}" width="${progW}" height="5" rx="0 0 5 5" fill="#${c.s}" opacity="0.55"/>`;
+      s+=`<rect x="${x1}" y="${by+BH-5}" width="${bw}" height="5" rx="0" fill="none" stroke="#${c.s}" stroke-width="0" opacity="0"/>`;
+    }
+    // Progress % badge — always show if progress set, right side of bar
+    if(prog>0&&bw>40){
+      const hasIcon=st.icon&&bw>22;
+      const badgeX=hasIcon?x2-36:x2-28;
+      const badgeY=by+3;
+      s+=`<rect x="${badgeX}" y="${badgeY}" width="24" height="13" rx="3" fill="#${c.s}" opacity="0.85"/>`;
+      s+=`<text x="${badgeX+12}" y="${badgeY+7}" text-anchor="middle" dominant-baseline="middle" font-size="8.5" font-weight="700" fill="white">${prog}%</text>`;
+    }
+  });
+
+  // GO-LIVE
+  goLives.forEach((gl,i)=>{
+    const ri=phases.length+i,y=TOP+ri*RH,gy=y+BOFF;
+    const c=CM[gl.color]||CM['teal'];
+    s+=`<text x="${LW-7}" y="${y+RH/2}" text-anchor="end" dominant-baseline="middle" font-size="12" font-weight="500" fill="#2E2E2E">${X(gl.name)}</text>`;
+    const gx=Math.min(dx(gl.date),LW+GW-34);
+    s+=`<rect x="${gx}" y="${gy}" width="16" height="${BH}" rx="3" fill="#${c.f}" stroke="#${c.s}" stroke-width="1"/>`;
+    s+=`<text x="${gx+8}" y="${gy+BH/2}" text-anchor="middle" dominant-baseline="middle" font-size="11">🚀</text>`;
+    s+=`<line x1="${gx+16}" y1="${gy+BH/2}" x2="${gx+27}" y2="${gy+BH/2}" stroke="#${c.s}" stroke-width="1.4" marker-end="url(#arr)"/>`;
+    s+=`<text x="${gx+31}" y="${y+RH/2}" dominant-baseline="middle" font-size="11" font-weight="600" fill="#${c.t}">${X(fd(gl.date))} →</text>`;
+    s+=`<line x1="0" y1="${y+RH}" x2="${W}" y2="${y+RH}" stroke="#D3D1C7" stroke-width="0.4"/>`;
+  });
+
+  // SWIMLANE SEPARATOR
+  if(swimlanes.length>0){
+    const sy=TOP+(phases.length+goLives.length)*RH;
+    s+=`<line x1="0" y1="${sy}" x2="${W}" y2="${sy}" stroke="#888780" stroke-width="0.5" stroke-dasharray="5 3"/>`;
+  }
+
+  // SWIMLANE ROWS — horizontal with anti-overlap
+  swimlanes.forEach((sw,si)=>{
+    const ri=phases.length+goLives.length+si,y=TOP+ri*RH;
+    const PILL_H=20,GAP=5;
+    s+=`<text x="${LW-7}" y="${y+RH/2}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#888780">${X(sw.name)}</text>`;
+    // Sort by date
+    const sorted=[...sw.items].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    const placed=[];// [{cx,ew}]
+    sorted.forEach(it=>{
+      const c=CM[it.color]||CM['blue'];
+      const ew=Math.max(it.label.length*6.2+14,44);
+      let cx=dx(it.date);
+      const idealX=cx;
+      // resolve overlap
+      let tries=0;
+      let ok=false;
+      while(!ok&&tries<50){
+        ok=true;
+        for(const pl of placed){
+          if(Math.abs(cx-pl.cx)<(ew/2+pl.ew/2+GAP)){
+            cx=pl.cx+pl.ew/2+GAP+ew/2;
+            ok=false; break;
+          }
+        }
+        tries++;
+      }
+      placed.push({cx,ew});
+      const iy=y+(RH-PILL_H)/2;
+      // connector dot at ideal date
+      if(Math.abs(cx-idealX)>4){
+        s+=`<line x1="${idealX}" y1="${iy+PILL_H/2}" x2="${cx-ew/2}" y2="${iy+PILL_H/2}" stroke="#${c.s}" stroke-width="0.5" opacity="0.35" stroke-dasharray="2 2"/>`;
+        s+=`<circle cx="${idealX}" cy="${iy+PILL_H/2}" r="2.5" fill="#${c.s}" opacity="0.5"/>`;
+      }
+      s+=`<rect x="${cx-ew/2}" y="${iy}" width="${ew}" height="${PILL_H}" rx="10" fill="#${c.f}" stroke="#${c.s}" stroke-width="0.7"/>`;
+      s+=`<text x="${cx}" y="${iy+PILL_H/2}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="500" fill="#${c.t}">${X(it.label)}</text>`;
+    });
+    s+=`<line x1="0" y1="${y+RH}" x2="${W}" y2="${y+RH}" stroke="#D3D1C7" stroke-width="0.4"/>`;
+  });
+
+  // FOOTER
+  const fy=H-FH;
+  s+=`<rect x="0" y="${fy}" width="${W}" height="${FH}" fill="#1F4E79"/>`;
+  s+=`<text x="10" y="${fy+FH/2}" dominant-baseline="middle" font-size="9.5" fill="#D6E4F0">${X(title)}${src?'  ·  '+src:''}${pdat?'  ·  '+fd(pdat):''}</text>`;
+
+  // ── FILIGRANE ─────────────────────────────────────────────
+  const wmText=(document.getElementById('watermark')||{value:''}).value||'';
+  if(wmText){
+    const fontSize=Math.min(W,H)*0.11;
+    s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" font-weight="900" fill="#1F4E79" opacity="0.06" transform="rotate(-35,${W/2},${H/2})" style="user-select:none;">${X(wmText)}</text>`;
+    // Second watermark rotated other direction for full coverage
+    s+=`<text x="${W/2}" y="${H*0.25}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize*0.7}" font-weight="900" fill="#1F4E79" opacity="0.04" transform="rotate(-35,${W/2},${H*0.25})" style="user-select:none;">${X(wmText)}</text>`;
+    s+=`<text x="${W/2}" y="${H*0.75}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize*0.7}" font-weight="900" fill="#1F4E79" opacity="0.04" transform="rotate(-35,${W/2},${H*0.75})" style="user-select:none;">${X(wmText)}</text>`;
+  }
+  s+=`</svg>`;
+
+  document.getElementById('gc').innerHTML=s;
+  buildLeg();
+}
+
+function buildLeg(){
+  const l=document.getElementById('gleg');l.style.display='flex';
+  const used=new Set(phases.map(p=>p.status).filter(s=>s!=='normal'));
+  let h='';
+  used.forEach(st=>{const sv=SM[st];if(!sv||!sv.cf)return;h+=`<div class="li"><span class="lbox" style="background:#${sv.cf};border:1px solid #${sv.cs};"></span>${sv.icon} ${sv.label}</div>`;});
+  if(goLives.length)h+=`<div class="li"><span style="font-size:11px">🚀</span> Go-live</div>`;
+  if(swimlanes.some(sw=>sw.items.length>0))h+=`<div class="li"><span style="display:inline-block;width:16px;height:8px;border-radius:8px;background:#EEEDFE;border:1px solid #534AB7;"></span>Swimlane</div>`;
+  if(reunions.length)h+=`<div class="li"><span style="font-size:11px">📅</span> Réunion</div>`;
+  const msT=[...new Set(milestones.map(m=>m.type))];
+  msT.forEach(t=>{const mt=MM[t]||MM['milestone'];h+=`<div class="li"><span style="font-size:11px">${mt.icon}</span> ${mt.label}</div>`;});
+  h+=`<div class="li"><span class="lline" style="border-color:#C00000;"></span>Aujourd'hui</div>`;
+  l.innerHTML=h;
+}
+
+function expSVG(){const sv=document.getElementById('gantt-svg');if(!sv){alert('Générez d\'abord.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sv.outerHTML],{type:'image/svg+xml'}));a.download='gantt.svg';a.click();}
+function expPNG(){
+  const sv=document.getElementById('gantt-svg');if(!sv){alert('Générez d\'abord.');return;}
+  const sc=2,w=sv.viewBox.baseVal.width,h=sv.viewBox.baseVal.height;
+  const c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  const img=new Image();
+  img.onload=()=>{ctx.scale(sc,sc);ctx.drawImage(img,0,0);const a=document.createElement('a');a.download='gantt.png';a.href=c.toDataURL('image/png');a.click();};
+  img.src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:'image/svg+xml;charset=utf-8'}));
+}
+
+function expPPT(){
+  const btn=event.target;
+  const orig=btn.innerHTML;
+  btn.innerHTML='⏳ Génération…';
+  btn.disabled=true;
+
+  if(window.PptxGenJS){
+    try{ buildNativePPT(btn,orig); }
+    catch(e){ alert('Erreur PPT: '+e); btn.innerHTML=orig; btn.disabled=false; }
+  } else {
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    script.onload=()=>{
+      try{ buildNativePPT(btn,orig); }
+      catch(e){ alert('Erreur PPT: '+e); btn.innerHTML=orig; btn.disabled=false; }
+    };
+    script.onerror=()=>{ alert('Impossible de charger PptxGenJS.'); btn.innerHTML=orig; btn.disabled=false; };
+    document.head.appendChild(script);
+  }
+}
+
+function buildNativePPT(btn,orig){
+  const title = document.getElementById('ptit').value||'Planning';
+  const src   = document.getElementById('psrc').value||'';
+  const pdat  = document.getElementById('pdat').value||'';
+  const todS  = document.getElementById('today').value;
+
+  // ── Collect all dates to compute range ──────────────────────
+  const all=[];
+  phases.forEach(p=>{ if(p.start)all.push(new Date(p.start)); if(p.end)all.push(new Date(p.end)); });
+  goLives.forEach(g=>{ if(g.date)all.push(new Date(g.date)); });
+  swimlanes.forEach(sw=>sw.items.forEach(it=>{ if(it.date)all.push(new Date(it.date)); }));
+  milestones.forEach(m=>{ if(m.date)all.push(new Date(m.date)); });
+  reunions.forEach(r=>{ if(r.date)all.push(new Date(r.date)); });
+  if(todS)all.push(new Date(todS));
+  if(!all.length){ alert('Ajoutez des phases.'); btn.innerHTML=orig; btn.disabled=false; return; }
+
+  let dMin=new Date(Math.min(...all)), dMax=new Date(Math.max(...all));
+  dMin=new Date(dMin.getFullYear(),dMin.getMonth(),1);
+  dMax=new Date(dMax.getFullYear(),dMax.getMonth()+2,0);
+  const totMs=dMax-dMin;
+
+  const mons=[];let cur=new Date(dMin);
+  while(cur<=dMax){ mons.push(new Date(cur)); cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); }
+
+  // ── Slide dimensions (LAYOUT_WIDE = 13.3" × 7.5") ───────────
+  const SW=13.3, SH=7.5;
+  const MARGIN=0.18;
+  const LW=1.7;          // label column width (inches)
+  const GW=SW-LW-MARGIN*2; // grid width
+  const GRID_X=MARGIN+LW;
+
+  // Row heights
+  const TH=0.38;     // title bar
+  const ABH=alerts.length>0?0.26:0;
+  const MZH=0.28;    // milestone zone
+  const MON_H=0.24;  // month header
+  const RH=0.46;     // row height
+  const BH=0.26;     // bar height
+  const BOFF=(RH-BH)/2;
+  const FH=0.22;
+
+  const totalRows=phases.length+goLives.length+swimlanes.length;
+  const SW_SEP = swimlanes.length>0?0.05:0;
+  const CONTENT_H = TH+ABH+MZH+MON_H+(totalRows*RH)+SW_SEP;
+  const TOTAL_H = CONTENT_H+FH+MARGIN;
+
+  // Scale everything to fit slide vertically if too tall
+  const scale = TOTAL_H > SH-0.1 ? (SH-0.1)/TOTAL_H : 1;
+  const s=(v)=>v*scale; // scale helper
+
+  const TOP = s(TH+ABH+MZH+MON_H)+MARGIN;
+  const GRID_Y = MARGIN;
+
+  function dx(ds){
+    if(!ds)return GRID_X;
+    return GRID_X + ((new Date(ds)-dMin)/totMs)*s(GW);
+  }
+  function mlab(d){ return d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}); }
+
+  // ── Color helpers ────────────────────────────────────────────
+  // PptxGenJS does NOT accept # prefix
+  const C={
+    navy:'1F4E79', navy2:'2E75B6', white:'FFFFFF', red:'C00000',
+    red_l:'FCEBEB', ora:'BA7517', ora_l:'FAEEDA', grn:'0F6E56',
+    grn_l:'E1F5EE', gray:'888780', gray_l:'F1EFE8', bg:'F8F7F4',
+    blue:'185FA5', blue_l:'E6F1FB', pur:'534AB7', pur_l:'EEEDFE',
+    cor:'993C1D', cor_l:'FAECE7', amber:'D97706', amber_l:'FEF3C7',
+    muted:'888780', text:'2E2E2E', row_even:'EEF4FF'
+  };
+  const STATUS_COLORS={
+    overdue:{f:'FCEBEB',s:'C00000'}, risk:{f:'FAEEDA',s:'BA7517'},
+    pending:{f:'FEF3C7',s:'D97706'}, done:{f:'E1F5EE',s:'0F6E56'},
+    blocked:{f:'EEEDFE',s:'534AB7'}, normal:{f:null,s:null}
+  };
+  const STATUS_ICONS={overdue:'⛔',risk:'⚠️',pending:'⏳',done:'✅',blocked:'🔒',normal:''};
+  const MS_COLORS={milestone:'C00000',delivery:'185FA5',decision:'534AB7',alert:'C00000',review:'0F6E56',kick:'0F6E56'};
+  const MS_ICONS={milestone:'◆',delivery:'📦',decision:'⚖️',alert:'🚨',review:'🔍',kick:'🚀'};
+  const ALERT_COLS={danger:{f:'FCEBEB',s:'C00000',t:'791F1F'},warning:{f:'FAEEDA',s:'BA7517',t:'854F0B'},info:{f:'E6F1FB',s:'185FA5',t:'0C447C'},success:{f:'E1F5EE',s:'0F6E56',t:'085041'},purple:{f:'EEEDFE',s:'534AB7',t:'3C3489'},dark:{f:'F1EFE8',s:'444441',t:'222220'}};
+
+  function colObj(c){ return {type:'solid',color:c}; }
+  function lineObj(c,w=0.5){ return {color:c,width:w,dashType:'solid'}; }
+  function dashLineObj(c,w=0.5){ return {color:c,width:w,dashType:'dash'}; }
+  function dotLineObj(c,w=0.5){ return {color:c,width:w,dashType:'sysDot'}; }
+
+  // ── Create presentation ──────────────────────────────────────
+  const pres=new PptxGenJS();
+  pres.layout='LAYOUT_WIDE';
+  pres.title=title;
+
+  const slide=pres.addSlide();
+  slide.background={color:'FFFFFF'};
+
+  let curY=MARGIN;
+
+  // ── TITLE BAR ────────────────────────────────────────────────
+  slide.addShape(pres.shapes.RECTANGLE,{
+    x:MARGIN, y:curY, w:SW-MARGIN*2, h:s(TH),
+    fill:colObj(C.navy), line:{color:C.navy,width:0}
+  });
+  slide.addText(title,{
+    x:MARGIN+0.1, y:curY, w:SW-MARGIN*2-0.2, h:s(TH)*0.6,
+    fontSize:13, bold:true, color:C.white, valign:'bottom', fontFace:'Arial', margin:0
+  });
+  if(src||pdat){
+    slide.addText(`${src}${src&&pdat?' · ':''}${pdat?'Statut au '+fd(pdat):''}`,{
+      x:MARGIN+0.1, y:curY+s(TH)*0.55, w:SW-MARGIN*2-0.2, h:s(TH)*0.45,
+      fontSize:8, color:'D6E4F0', valign:'top', fontFace:'Arial', margin:0
+    });
+  }
+  curY+=s(TH);
+
+  // ── ALERT BADGES ────────────────────────────────────────────
+  if(ABH>0){
+    slide.addShape(pres.shapes.RECTANGLE,{
+      x:MARGIN, y:curY, w:SW-MARGIN*2, h:s(ABH),
+      fill:colObj('F0EDE8'), line:{color:'F0EDE8',width:0}
+    });
+    let ax=MARGIN+0.08;
+    alerts.forEach(a=>{
+      const ac=ALERT_COLS[a.preset]||ALERT_COLS['danger'];
+      const at2=ATM[a.type]||ATM['custom'];
+      const fullText=(at2.icon&&a.text)?at2.icon+' '+a.text:a.text;
+      const bw=Math.min(fullText.length*0.068+0.16,2.8);
+      if(ax+bw>SW-MARGIN-0.1){ ax=MARGIN+0.08; }
+      slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+        x:ax, y:curY+s(ABH)*0.12, w:bw, h:s(ABH)*0.76,
+        fill:colObj(ac.f), line:lineObj(ac.s,0.5), rectRadius:0.04
+      });
+      slide.addText(fullText,{
+        x:ax, y:curY+s(ABH)*0.12, w:bw, h:s(ABH)*0.76,
+        fontSize:7.5, bold:true, color:ac.t, align:'center', valign:'middle', fontFace:'Arial', margin:0
+      });
+      ax+=bw+0.08;
+    });
+    curY+=s(ABH);
+  }
+
+  // ── MILESTONE ZONE ───────────────────────────────────────────
+  slide.addShape(pres.shapes.RECTANGLE,{
+    x:GRID_X, y:curY, w:s(GW), h:s(MZH),
+    fill:colObj('F8F7F4'), line:{color:'DDDDDD',width:0.3}
+  });
+  slide.addShape(pres.shapes.RECTANGLE,{
+    x:MARGIN, y:curY, w:LW, h:s(MZH),
+    fill:colObj('EEEDE9'), line:{color:'DDDDDD',width:0.3}
+  });
+  slide.addText('JALONS',{
+    x:MARGIN, y:curY, w:LW, h:s(MZH),
+    fontSize:7, color:C.muted, align:'center', valign:'middle', fontFace:'Arial',
+    charSpacing:2
+  });
+
+  // Milestone markers in MZH zone
+  const mzY=curY;
+  milestones.forEach(m=>{
+    const mt=MS_ICONS[m.type]||'◆';
+    const mc=MS_COLORS[m.type]||'C00000';
+    const mx=dx(m.date);
+    slide.addShape(pres.shapes.LINE,{
+      x:mx, y:mzY, w:0, h:s(MZH)+s(MON_H)+(totalRows*s(RH))+s(SW_SEP),
+      line:dotLineObj(mc,0.5)
+    });
+    slide.addText(mt+' '+m.name,{
+      x:mx+0.04, y:mzY, w:1.2, h:s(MZH),
+      fontSize:7, bold:true, color:mc, valign:'middle', fontFace:'Arial', margin:0
+    });
+  });
+
+  // Reunion markers
+  reunions.forEach(r=>{
+    const rx=dx(r.date);
+    slide.addShape(pres.shapes.LINE,{
+      x:rx, y:mzY, w:0, h:s(MZH)+s(MON_H)+(totalRows*s(RH))+s(SW_SEP),
+      line:dashLineObj(C.ora,0.6)
+    });
+    slide.addText('📅 '+r.name,{
+      x:rx+0.04, y:mzY, w:1.5, h:s(MZH),
+      fontSize:7.5, bold:true, color:C.ora, valign:'middle', fontFace:'Arial', margin:0
+    });
+  });
+
+  curY+=s(MZH);
+
+  // ── MONTH HEADER ────────────────────────────────────────────
+  slide.addShape(pres.shapes.RECTANGLE,{
+    x:GRID_X, y:curY, w:s(GW), h:s(MON_H),
+    fill:colObj('2A4F70'), line:{color:'2A4F70',width:0}
+  });
+  const colW=s(GW)/mons.length;
+  mons.forEach((m,i)=>{
+    const mx=GRID_X+i*colW;
+    if(i>0){
+      slide.addShape(pres.shapes.LINE,{
+        x:mx, y:curY, w:0, h:s(MON_H)+(totalRows*s(RH))+s(SW_SEP),
+        line:{color:'CCCCCC',width:0.3,dashType:'solid'}
+      });
+    }
+    slide.addText(mlab(m),{
+      x:mx, y:curY, w:colW, h:s(MON_H),
+      fontSize:9, color:'FFFFFF', align:'center', valign:'middle', fontFace:'Arial', bold:false
+    });
+  });
+
+  // TODAY & meeting badges in month header
+  const monBadgesP=[];
+  function placeBadgeP(idealCx,bw){
+    let x=idealCx-bw/2;
+    let tries=0;
+    while(tries<40){
+      const clash=monBadgesP.find(([bl,br])=>x+bw>bl-0.02 && x<br+0.02);
+      if(!clash)break;
+      x=clash[1]+0.04; tries++;
+    }
+    x=Math.max(GRID_X+0.02, Math.min(x, GRID_X+s(GW)-bw-0.02));
+    monBadgesP.push([x,x+bw]);
+    return x;
+  }
+  if(todS){
+    const tx=dx(todS);
+    const bw=0.7;
+    const bx=placeBadgeP(tx,bw);
+    slide.addShape(pres.shapes.LINE,{
+      x:tx, y:curY, w:0, h:totalRows*s(RH)+s(SW_SEP),
+      line:{color:C.red,width:0.8,dashType:'dash'}
+    });
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+      x:bx, y:curY+0.02, w:bw, h:s(MON_H)-0.04,
+      fill:colObj(C.red), line:{color:C.red,width:0}, rectRadius:0.04
+    });
+    slide.addText('📍 '+fd(todS),{
+      x:bx, y:curY+0.02, w:bw, h:s(MON_H)-0.04,
+      fontSize:7.5, bold:true, color:'FFFFFF', align:'center', valign:'middle', fontFace:'Arial', margin:0
+    });
+  }
+  reunions.forEach(r=>{
+    const rx=dx(r.date);
+    const bw=Math.max(fd(r.date).length*0.06+0.18,0.65);
+    const bx=placeBadgeP(rx,bw);
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+      x:bx, y:curY+0.02, w:bw, h:s(MON_H)-0.04,
+      fill:colObj(C.ora), line:{color:C.ora,width:0}, rectRadius:0.04
+    });
+    slide.addText('📅 '+fd(r.date),{
+      x:bx, y:curY+0.02, w:bw, h:s(MON_H)-0.04,
+      fontSize:7.5, bold:true, color:'FFFFFF', align:'center', valign:'middle', fontFace:'Arial', margin:0
+    });
+  });
+
+  curY+=s(MON_H);
+
+  // ── PHASE ROWS ───────────────────────────────────────────────
+  phases.forEach((p,i)=>{
+    const ry=curY+i*s(RH);
+    const by=ry+s(BOFF);
+    const c=CM[p.color]||COLS[0];
+    const st=STATUS_COLORS[p.status]||STATUS_COLORS.normal;
+    const stIcon=STATUS_ICONS[p.status]||'';
+
+    // Alt row bg
+    if(i%2===0){
+      slide.addShape(pres.shapes.RECTANGLE,{
+        x:MARGIN, y:ry, w:SW-MARGIN*2, h:s(RH),
+        fill:colObj(C.row_even), line:{color:C.row_even,width:0},
+        transparency:55
+      });
+    }
+    // Row bottom line
+    slide.addShape(pres.shapes.LINE,{
+      x:MARGIN, y:ry+s(RH), w:SW-MARGIN*2, h:0,
+      line:{color:'D3D1C7',width:0.3}
+    });
+    // Label
+    slide.addText(p.name,{
+      x:MARGIN, y:ry, w:LW-0.06, h:s(RH),
+      fontSize:10, bold:true, color:C.text, align:'right', valign:'middle', fontFace:'Arial', margin:0
+    });
+
+    // Bar
+    const x1=Math.max(dx(p.start), GRID_X);
+    const x2=Math.min(dx(p.end), GRID_X+s(GW)-0.02);
+    const bw=Math.max(x2-x1, 0.04);
+
+    // Bar fill
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+      x:x1, y:by, w:bw, h:s(BH),
+      fill:colObj(c.f),
+      line:{color:c.s, width:0.7, dashType: p.dashed?'dash':'solid'},
+      rectRadius:0.05
+    });
+
+    // Status tint overlay
+    if(st.f){
+      slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+        x:x1, y:by, w:bw, h:s(BH),
+        fill:colObj(st.f), line:{color:st.f,width:0}, rectRadius:0.05,
+        transparency:80
+      });
+    }
+
+    // Date label inside bar
+    if(bw>0.5){
+      const iconW=stIcon?0.22:0;
+      slide.addText(fd(p.start)+' → '+fd(p.end),{
+        x:x1+0.04, y:by, w:bw-iconW-0.08, h:s(BH),
+        fontSize:8.5, bold:true, color:c.t, align:'center', valign:'middle', fontFace:'Arial', margin:0
+      });
+    }
+
+    // Status icon at right end of bar
+    if(stIcon && bw>0.24){
+      slide.addText(stIcon,{
+        x:x2-0.22, y:by, w:0.2, h:s(BH),
+        fontSize:11, align:'center', valign:'middle', fontFace:'Arial', margin:0
+      });
+    }
+  });
+  curY+=phases.length*s(RH);
+
+  // ── GO-LIVE ROWS ─────────────────────────────────────────────
+  goLives.forEach((gl,i)=>{
+    const ri=phases.length+i;
+    const ry=curY+(i*s(RH));
+    const c=CM[gl.color]||CM['teal'];
+
+    if(ri%2===0){
+      slide.addShape(pres.shapes.RECTANGLE,{
+        x:MARGIN, y:ry, w:SW-MARGIN*2, h:s(RH),
+        fill:colObj(C.row_even), line:{color:C.row_even,width:0}, transparency:55
+      });
+    }
+    slide.addShape(pres.shapes.LINE,{
+      x:MARGIN, y:ry+s(RH), w:SW-MARGIN*2, h:0,
+      line:{color:'D3D1C7',width:0.3}
+    });
+    slide.addText(gl.name,{
+      x:MARGIN, y:ry, w:LW-0.06, h:s(RH),
+      fontSize:10, bold:true, color:C.text, align:'right', valign:'middle', fontFace:'Arial', margin:0
+    });
+
+    const gx=Math.min(dx(gl.date), GRID_X+s(GW)-0.35);
+    // Flag rect
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+      x:gx, y:ry+s(BOFF), w:0.18, h:s(BH),
+      fill:colObj(c.f), line:lineObj(c.s,0.7), rectRadius:0.03
+    });
+    slide.addText('🚀',{
+      x:gx, y:ry+s(BOFF), w:0.18, h:s(BH),
+      fontSize:9, align:'center', valign:'middle', fontFace:'Arial', margin:0
+    });
+    // Arrow line
+    slide.addShape(pres.shapes.LINE,{
+      x:gx+0.18, y:ry+s(BOFF)+s(BH)/2, w:0.12, h:0,
+      line:{color:c.s,width:0.8}
+    });
+    slide.addText(fd(gl.date)+' →',{
+      x:gx+0.32, y:ry, w:0.9, h:s(RH),
+      fontSize:9, bold:true, color:c.t, valign:'middle', fontFace:'Arial', margin:0
+    });
+  });
+  curY+=goLives.length*s(RH);
+
+  // ── SWIMLANE SEPARATOR ────────────────────────────────────────
+  if(swimlanes.length>0){
+    slide.addShape(pres.shapes.LINE,{
+      x:MARGIN, y:curY, w:SW-MARGIN*2, h:0,
+      line:{color:C.muted,width:0.5,dashType:'dash'}
+    });
+    curY+=s(SW_SEP);
+  }
+
+  // ── SWIMLANE ROWS ─────────────────────────────────────────────
+  swimlanes.forEach((sw,si)=>{
+    const ry=curY+si*s(RH);
+    const ri=phases.length+goLives.length+si;
+    if(ri%2===0){
+      slide.addShape(pres.shapes.RECTANGLE,{
+        x:MARGIN, y:ry, w:SW-MARGIN*2, h:s(RH),
+        fill:colObj(C.row_even), line:{color:C.row_even,width:0}, transparency:55
+      });
+    }
+    slide.addShape(pres.shapes.LINE,{
+      x:MARGIN, y:ry+s(RH), w:SW-MARGIN*2, h:0,
+      line:{color:'D3D1C7',width:0.3}
+    });
+    slide.addText(sw.name,{
+      x:MARGIN, y:ry, w:LW-0.06, h:s(RH),
+      fontSize:9, color:C.muted, align:'right', valign:'middle', fontFace:'Arial', margin:0
+    });
+
+    // Anti-overlap horizontal placement
+    const sorted=[...sw.items].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    const placed=[];
+    sorted.forEach(it=>{
+      const c2=CM[it.color]||CM['blue'];
+      const ew=Math.max(it.label.length*0.068+0.14,0.44);
+      let cx=dx(it.date);
+      let tries=0;
+      while(tries<40){
+        const clash=placed.find(pl=>Math.abs(cx-pl.cx)<(ew/2+pl.ew/2+0.05));
+        if(!clash)break;
+        cx=clash.cx+clash.ew/2+0.05+ew/2; tries++;
+      }
+      placed.push({cx,ew});
+      const iy=ry+(s(RH)-s(0.20))/2;
+      slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{
+        x:cx-ew/2, y:iy, w:ew, h:s(0.20),
+        fill:colObj(c2.f), line:lineObj(c2.s,0.6), rectRadius:0.1
+      });
+      slide.addText(it.label,{
+        x:cx-ew/2, y:iy, w:ew, h:s(0.20),
+        fontSize:8, bold:false, color:c2.t, align:'center', valign:'middle', fontFace:'Arial', margin:0
+      });
+    });
+  });
+  curY+=swimlanes.length*s(RH);
+
+  // ── FOOTER ───────────────────────────────────────────────────
+  slide.addShape(pres.shapes.RECTANGLE,{
+    x:MARGIN, y:curY+0.04, w:SW-MARGIN*2, h:s(FH),
+    fill:colObj(C.navy), line:{color:C.navy,width:0}
+  });
+  slide.addText(`${title}${src?' · '+src:''}${pdat?' · '+pdat:''}`,{
+    x:MARGIN+0.1, y:curY+0.04, w:SW-MARGIN*2-0.2, h:s(FH),
+    fontSize:7.5, color:'D6E4F0', valign:'middle', fontFace:'Arial', margin:0
+  });
+
+
+  // ── FILIGRANE PPT ─────────────────────────────────────────
+  const wmTextPPT=(document.getElementById('watermark')||{value:''}).value||'';
+  if(wmTextPPT){
+    slide.addText(wmTextPPT,{
+      x:0.3, y:SH/2-0.5, w:SW-0.6, h:1,
+      fontSize:52, bold:true, color:'1F4E79',
+      align:'center', valign:'middle', fontFace:'Arial',
+      transparency:92, rotate:330
+    });
+  }
+
+  // ── Write file ───────────────────────────────────────────────
+  pres.writeFile({fileName:'Gantt_'+title.replace(/[^a-zA-Z0-9]/g,'_').slice(0,40)+'.pptx'})
+    .then(()=>{ btn.innerHTML=orig; btn.disabled=false; })
+    .catch(e=>{ alert('Erreur écriture PPT: '+e); btn.innerHTML=orig; btn.disabled=false; });
+}
+
+function fd(s){if(!s)return'';return new Date(s).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'});}
+function X(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function es(s){return(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function addAlert(){
+  const at=ATM['risk'];
+  alerts.push({id:nid++,type:'risk',text:at.text,preset:at.preset});
+  rAL();
+}
+function addP(){phases.push({id:nid++,name:'Nouvelle phase',start:'2026-01-01',end:'2026-03-01',color:'gray',status:'normal',dashed:false});rP();}
+function addGL(){goLives.push({id:nid++,name:'Go-live',date:'2026-07-01',color:'teal'});rGL();}
+function addSW(){swimlanes.push({id:nid++,name:'Nouveau swimlane',items:[]});rSW();}
+function addRV(){reunions.push({id:nid++,name:'Réunion',date:'2026-04-01'});rRV();}
+function addMS(){milestones.push({id:nid++,name:'Milestone',date:'2026-04-01',type:'milestone'});rMS();}
+
+rAL();rP();rGL();rSW();rRV();rMS();rDep();updateStats();saveState();
+setTimeout(gen,150);
+
+// ══════════════════════════════════════════════════════════════
+// ULTIMATE ADDITIONS
+// ══════════════════════════════════════════════════════════════
+
+// ── UNDO / REDO ──────────────────────────────────────────────
+let _hist=[], _histIdx=-1;
+function saveState(){
+  const snap=JSON.stringify({alerts,phases,goLives,swimlanes,reunions,milestones,deps});
+  if(_histIdx>=0 && _hist[_histIdx]===snap) return;
+  _hist=_hist.slice(0,_histIdx+1);
+  _hist.push(snap);
+  if(_hist.length>50) _hist.shift();
+  _histIdx=_hist.length-1;
+  _updUndoBtns();
+}
+function _restoreState(snap){
+  const s=JSON.parse(snap);
+  alerts=s.alerts; phases=s.phases; goLives=s.goLives;
+  swimlanes=s.swimlanes; reunions=s.reunions; milestones=s.milestones;
+  deps=s.deps||[];
+  rAL();rP();rGL();rSW();rRV();rMS();rDep();updateStats();
+}
+function undo(){if(_histIdx>0){_histIdx--;_restoreState(_hist[_histIdx]);}}
+function redo(){if(_histIdx<_hist.length-1){_histIdx++;_restoreState(_hist[_histIdx]);}}
+function _updUndoBtns(){
+  const u=document.getElementById('btnUndo'),r=document.getElementById('btnRedo');
+  if(u) u.disabled=_histIdx<=0;
+  if(r) r.disabled=_histIdx>=_hist.length-1;
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key==='z'){e.preventDefault();undo();}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();}
+});
+
+// ── DARK MODE ────────────────────────────────────────────────
+function toggleDark(){
+  const h=document.documentElement;
+  const dark=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',dark?'light':'dark');
+  const btn=document.getElementById('darkBtn');
+  if(btn) btn.textContent=dark?'🌙':'☀️';
+  toast(dark?'☀️ Mode clair activé':'🌙 Mode sombre activé');
+}
+
+// ── ZOOM ─────────────────────────────────────────────────────
+function onZoom(v){
+  zoomLevel=parseInt(v);
+  const el=document.getElementById('zoomVal');
+  if(el) el.textContent=Math.round((zoomLevel/112)*100)+'%';
+}
+
+// ── SEARCH FILTER ────────────────────────────────────────────
+function filterPhases(q){
+  const items=document.querySelectorAll('#plist .pi');
+  items.forEach(item=>{
+    const inp=item.querySelector('.pn');
+    item.style.display=(!q||(inp&&inp.value.toLowerCase().includes(q.toLowerCase())))?'':'none';
+  });
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+function toast(msg,dur=2400){
+  const el=document.getElementById('toast');
+  if(!el) return;
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),dur);
+}
+
+// ── STATS BAR ────────────────────────────────────────────────
+function updateStats(){
+  const el=document.getElementById('statsBar');
+  if(!el) return;
+  const total=phases.length;
+  const done=phases.filter(p=>p.status==='done').length;
+  const overdue=phases.filter(p=>p.status==='overdue').length;
+  const risk=phases.filter(p=>p.status==='risk').length;
+  const avgProg=total?Math.round(phases.reduce((a,p)=>a+(p.progress||0),0)/total):0;
+  const allDates=phases.filter(p=>p.start&&p.end);
+  const totalDays=allDates.reduce((a,p)=>a+Math.round((new Date(p.end)-new Date(p.start))/86400000),0);
+  el.innerHTML=`
+    <div class="stat-chip">📋 Phases: <span>${total}</span></div>
+    <div class="stat-chip">✅ Terminé: <span>${done}</span></div>
+    <div class="stat-chip">⛔ En retard: <span>${overdue}</span></div>
+    <div class="stat-chip">⚠️ Risque: <span>${risk}</span></div>
+    <div class="stat-chip">📊 Avancement moy.: <span>${avgProg}%</span></div>
+    <div class="stat-chip">📅 Durée totale: <span>${totalDays}j</span></div>
+  `;
+}
+
+// ── DEPENDENCIES ─────────────────────────────────────────────
+function rDep(){
+  const el=document.getElementById('deplist');
+  if(!el) return;
+  if(!deps.length){
+    el.innerHTML='<p style="font-size:11px;color:var(--muted);text-align:center;padding:5px 0;">Aucune dépendance</p>';
+    return;
+  }
+  el.innerHTML=deps.map((d,i)=>`<div class="dep-r">
+    <select onchange="deps[${i}].from=parseInt(this.value);saveState()" style="font-size:11px;padding:4px 2px;">
+      ${phases.map((p,j)=>`<option value="${j}"${d.from===j?' selected':''}>${es((p.name||'Phase '+(j+1)).substring(0,20))}</option>`).join('')}
+    </select>
+    <span style="text-align:center;font-size:14px;color:var(--navy2);padding-top:2px;">→</span>
+    <select onchange="deps[${i}].to=parseInt(this.value);saveState()" style="font-size:11px;padding:4px 2px;">
+      ${phases.map((p,j)=>`<option value="${j}"${d.to===j?' selected':''}>${es((p.name||'Phase '+(j+1)).substring(0,20))}</option>`).join('')}
+    </select>
+    <button class="rm" onclick="deps.splice(${i},1);rDep();saveState()">✕</button>
+  </div>`).join('');
+}
+function addDep(){
+  if(phases.length<2){toast('❌ Ajoutez au moins 2 phases');return;}
+  deps.push({from:0,to:Math.min(1,phases.length-1)});
+  rDep();saveState();
+}
+
+// ── DURATION HELPER ──────────────────────────────────────────
+function durDays(s,e){
+  if(!s||!e) return '';
+  const d=Math.round((new Date(e)-new Date(s))/86400000);
+  return d>0?d+'j':'';
+}
+
+// ── OVERRIDE rP with progress + duration ─────────────────────
+function rP(){
+  document.getElementById('plist').innerHTML=phases.map((p,i)=>{
+    const c=CM[p.color]||COLS[0];
+    const dur=durDays(p.start,p.end);
+    const prog=(p.progress!=null)?p.progress:0;
+    return`<div class="pi">
+      <div class="ph">
+        <div class="pd" style="background:#${c.s}"></div>
+        <input class="pn" value="${es(p.name)}" oninput="phases[${i}].name=this.value;updateStats();rDep()">
+        ${dur?`<span class="dur-badge">${dur}</span>`:''}
+        <button class="rm" onclick="phases.splice(${i},1);rP();rDep();updateStats();saveState()">✕</button>
+      </div>
+      <div class="swatches">${COLS.map(co=>`<div class="swatch ${p.color===co.id?'on':''}" style="background:#${co.f};outline:1.2px solid #${co.s};outline-offset:-2px;" onclick="phases[${i}].color='${co.id}';rP()" title="${co.n}"></div>`).join('')}</div>
+      <div class="fr t">
+        <div><label>Début</label><input type="date" value="${p.start}" onchange="phases[${i}].start=this.value;rP();saveState()"></div>
+        <div><label>Fin</label><input type="date" value="${p.end}" onchange="phases[${i}].end=this.value;rP();saveState()"></div>
+      </div>
+      <div class="fr t">
+        <div><label>Statut</label>
+          <select onchange="phases[${i}].status=this.value;rP();updateStats();saveState()">
+            ${STATUS.map(st=>`<option value="${st.id}"${p.status===st.id?' selected':''}>${st.icon||''} ${st.label}</option>`).join('')}
+          </select>
+        </div>
+        <div><label>Pointillé</label>
+          <select onchange="phases[${i}].dashed=this.value==='1';rP()">
+            <option value="0"${!p.dashed?' selected':''}>Non</option>
+            <option value="1"${p.dashed?' selected':''}>Oui</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:5px;">
+        <label style="display:flex;justify-content:space-between;">
+          <span>Avancement</span>
+          <span id="proglbl${i}" style="font-weight:700;color:#${c.s};">${prog}%</span>
+        </label>
+        <input type="range" min="0" max="100" value="${prog}" style="width:100%;accent-color:#${c.s};margin:3px 0 2px;"
+          oninput="phases[${i}].progress=parseInt(this.value);document.getElementById('proglbl${i}').textContent=this.value+'%';document.getElementById('progbar${i}').style.width=this.value+'%';updateStats();"
+          onchange="saveState()">
+        <div class="prog-wrap"><div class="prog-bar" id="progbar${i}" style="width:${prog}%;background:#${c.s};"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── EXPORT JSON ──────────────────────────────────────────────
+function expJSON(){
+  const data={
+    title:document.getElementById('ptit').value,
+    src:document.getElementById('psrc').value,
+    pdat:document.getElementById('pdat').value,
+    today:document.getElementById('today').value,
+    watermark:(document.getElementById('watermark')||{}).value||'',
+    alerts,phases,goLives,swimlanes,reunions,milestones,deps
+  };
+  const a=document.createElement('a');
+  const name=(document.getElementById('ptit').value||'gantt').replace(/[^a-z0-9]/gi,'_');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=name+'.json';
+  a.click();
+  toast('💾 Planning sauvegardé !');
+}
+
+// ── IMPORT JSON ──────────────────────────────────────────────
+function impJSON(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const d=JSON.parse(ev.target.result);
+        if(d.title) document.getElementById('ptit').value=d.title;
+        if(d.src) document.getElementById('psrc').value=d.src;
+        if(d.pdat) document.getElementById('pdat').value=d.pdat;
+        if(d.today) document.getElementById('today').value=d.today;
+        const wm=document.getElementById('watermark');
+        if(wm&&d.watermark) wm.value=d.watermark;
+        if(d.alerts) alerts=d.alerts;
+        if(d.phases) phases=d.phases;
+        if(d.goLives) goLives=d.goLives;
+        if(d.swimlanes) swimlanes=d.swimlanes;
+        if(d.reunions) reunions=d.reunions;
+        if(d.milestones) milestones=d.milestones;
+        if(d.deps) deps=d.deps; else deps=[];
+        rAL();rP();rGL();rSW();rRV();rMS();rDep();updateStats();saveState();
+        toast('📂 Planning chargé avec succès !');
+      }catch(err){toast('❌ Fichier JSON invalide');}
+    };
+    reader.readAsText(e.target.files[0]);
+  };
+  inp.click();
+}
+
+// ── EXPORT CSV ───────────────────────────────────────────────
+function expCSV(){
+  const rows=[['Type','Nom','Début','Fin','Durée (jours)','Statut','Avancement (%)','Couleur']];
+  phases.forEach(p=>{
+    const dur=p.start&&p.end?Math.round((new Date(p.end)-new Date(p.start))/86400000):'-';
+    rows.push(['Phase',p.name,p.start,p.end,dur,p.status,p.progress||0,p.color]);
+  });
+  goLives.forEach(g=>rows.push(['Go-live',g.name,g.date,g.date,0,'go-live',100,g.color]));
+  milestones.forEach(m=>rows.push(['Milestone',m.name,m.date,m.date,0,m.type,100,'']));
+  reunions.forEach(r=>rows.push(['Réunion',r.name,r.date,r.date,0,'meeting',100,'']));
+  const csv=rows.map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  const name=(document.getElementById('ptit').value||'gantt').replace(/[^a-z0-9]/gi,'_');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=name+'_taches.csv';
+  a.click();
+  toast('📊 CSV exporté !');
+}
+
+
+// ── TOGGLE STATS BAR ────────────────────────────────────────
+function toggleGanttBody(){
+  const bar=document.getElementById('statsCollapsible');
+  const btn=document.getElementById('ganttToggleBtn');
+  if(!bar||!btn) return;
+  const collapsed=bar.classList.toggle('collapsed');
+  btn.textContent=collapsed?'▼':'▲';
+  btn.title=collapsed?'Afficher les statistiques':'Masquer les statistiques';
+}
+
+</script>
+<div id="toast"></div>
+</body>
+</html>
